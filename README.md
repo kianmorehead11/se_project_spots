@@ -53,6 +53,10 @@ The layout adapts for mobile screens using media queries.
 
 [Link to the website page](https://kianmorehead11.github.io/se_project_spots/)
 
-### Spots Video
+## Project Pitch Videos
 
-[Link to the youtube page](https://www.youtube.com/watch?v=vqy-TXkR8RY)
+Check out these videos, where I describe my project
+and some challenges I faced while building it:
+
+- [First Video Title](https://www.youtube.com/watch?v=vqy-TXkR8RY)
+- [Second Video Title](https://drive.google.com/file/d/1D5HnUQYJsDauHv2K-DdbTPp9JgL_5PBX/view?usp=sharing)

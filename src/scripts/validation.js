@@ -1,5 +1,7 @@
 //@ts-nocheck
-const settings = {
+export { resetValidation, disableButton };
+
+export const settings = {
   formSelector: ".modal__form",
   inputSelector: ".modal__input",
   submitButtonSelector: ".modal__submit-btn",
@@ -51,7 +53,7 @@ const checkInputValidity = (formEl, inputEl, config) => {
 
 const hasInvalidInput = (inputList, config) => {
   return inputList.some(
-    (input) => !checkInputValidity(input.closest("form"), input, config)
+    (input) => !checkInputValidity(input.closest("form"), input, config),
   );
 };
 
@@ -92,15 +94,13 @@ const setEventListeners = (formEl, config) => {
   formEl.addEventListener("submit", (evt) => {
     evt.preventDefault();
     const allValid = inputList.every((inputEl) =>
-      checkInputValidity(formEl, inputEl, config)
+      checkInputValidity(formEl, inputEl, config),
     );
     if (!allValid) return;
   });
 };
 
-const enableValidation = (config) => {
+export const enableValidation = (config) => {
   const formList = Array.from(document.querySelectorAll(config.formSelector));
   formList.forEach((formEl) => setEventListeners(formEl, config));
 };
-
-enableValidation(settings);

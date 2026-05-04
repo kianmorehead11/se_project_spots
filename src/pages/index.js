@@ -1,10 +1,11 @@
-function openModal(modal) {
-  modal.classList.add("modal_is-opened");
-}
-
-function closeModal(modal) {
-  modal.classList.remove("modal_is-opened");
-}
+import "./index.css";
+import {
+  enableValidation,
+  settings,
+  resetValidation,
+  disableButton,
+} from "../scripts/validation.js";
+import Api from "../utils/Api.js";
 
 const initialCards = [
   {
@@ -41,15 +42,46 @@ const initialCards = [
   },
 ];
 
+const api = new Api({
+  baseUrl: "https://around-api.en.tripleten-services.com/v1",
+  headers: {
+    authorization: "d9de9e14-07fe-4456-a8c8-e7a999ef23d6",
+    "Content-Type": "application/json",
+  },
+});
+
+//destructure the second item in the callback of the .then()
+api
+  .getAppInfo()
+  .then(([user, cards]) => {
+    console.log(user);
+    console.log(cards);
+
+    profileNameEl.textContent = user.name;
+    profileDescriptionEl.textContent = user.about;
+
+    const avatarEl = document.querySelector(".profile__avatar");
+    if (avatarEl) {
+      avatarEl.src = user.avatar;
+    }
+
+    cards.forEach((item) => {
+      const cardElement = getCardElement(item);
+      cardsList.append(cardElement);
+    });
+  })
+  .catch(console.error);
+
 const editProfileBtn = document.querySelector(".profile__edit-btn");
 const editProfileModal = document.querySelector("#edit-profile-modal");
+const avatarModalBtn = document.querySelector(".profile__avatar-btn");
 const editProfileCloseBtn = editProfileModal.querySelector(".modal__close-btn");
 const editProfileForm = editProfileModal.querySelector(".modal__form");
 const editProfileNameInput = editProfileModal.querySelector(
-  "#profile-name-input"
+  "#profile-name-input",
 );
 const editProfileDescriptionInput = editProfileModal.querySelector(
-  "#profile-description-input"
+  "#profile-description-input",
 );
 
 const newPostBtn = document.querySelector(".profile__add-btn");
@@ -59,6 +91,17 @@ const newPostForm = newPostModal.querySelector(".modal__form");
 const captionInput = newPostModal.querySelector("#profile-caption-input");
 const linkInput = newPostModal.querySelector("#card-image-input");
 
+//Avatar Modals
+const avatarModal = document.querySelector("#edit-avatar-modal");
+const avatarForm = avatarModal.querySelector(".modal__form");
+const avatarInput = avatarModal.querySelector("#profile-avatar-input");
+const avatarCloseBtn = avatarModal.querySelector(".modal__close-btn");
+const avatarSubmitBtn = avatarModal.querySelector(".modal__submit-btn");
+
+// Delete Modals
+const deleteModal = document.querySelector("#delete-modal");
+const deleteForm = deleteModal.querySelector("#delete-form");
+
 const previewModal = document.querySelector("#preview-modal");
 const previewModalCloseBtn = previewModal.querySelector(".modal__close-btn");
 const previewImageEl = previewModal.querySelector(".modal__image");
@@ -66,6 +109,8 @@ const previewCaptionEl = previewModal.querySelector(".modal__caption");
 
 const profileNameEl = document.querySelector(".profile__name");
 const profileDescriptionEl = document.querySelector(".profile__description");
+
+let selectedCard, selectedCardId;
 
 const cardTemplate = document
   .querySelector("#card-template")
@@ -82,13 +127,32 @@ function getCardElement(data) {
   cardImageEl.alt = data.name;
 
   const cardLikeBtnEl = cardElement.querySelector(".card__like-btn");
+
+  if (data.isLiked) {
+    cardLikeBtnEl.classList.add("card__like-btn_active");
+  }
+
   cardLikeBtnEl.addEventListener("click", () => {
-    cardLikeBtnEl.classList.toggle("card__like-btn_active");
+    const isLiked = cardLikeBtnEl.classList.contains("card__like-btn_active");
+
+    const likeRequest = isLiked
+      ? api.unlikeCard(data._id)
+      : api.likeCard(data._id);
+
+    likeRequest
+      .then((updatedCard) => {
+        cardLikeBtnEl.classList.toggle(
+          "card__like-btn_active",
+          updatedCard.isLiked,
+        );
+      })
+      .catch(console.error);
   });
 
   const cardDeleteBtnEl = cardElement.querySelector(".card__delete-btn");
+
   cardDeleteBtnEl.addEventListener("click", () => {
-    cardDeleteBtnEl.closest(".card").remove();
+    handleDeleteCard(cardElement, data);
   });
 
   cardImageEl.addEventListener("click", () => {
@@ -101,8 +165,37 @@ function getCardElement(data) {
   return cardElement;
 }
 
+function handleDeleteCard(cardElement, data) {
+  selectedCard = cardElement;
+  selectedCardId = data._id;
+
+  openModal(deleteModal);
+}
+
+function handleDeleteSubmit(evt) {
+  evt.preventDefault();
+
+  const submitButton = evt.submitter;
+  submitButton.textContent = "Deleting...";
+
+  api
+    .removeCard(selectedCardId)
+    .then(() => {
+      selectedCard.remove();
+      closeModal(deleteModal);
+      selectedCard = null;
+      selectedCardId = null;
+    })
+    .catch(console.error)
+    .finally(() => {
+      submitButton.textContent = "Delete";
+    });
+}
+
+deleteForm.addEventListener("submit", handleDeleteSubmit);
+
 editProfileCloseBtn.addEventListener("click", () =>
-  closeModal(editProfileModal)
+  closeModal(editProfileModal),
 );
 newPostCloseBtn.addEventListener("click", () => closeModal(newPostModal));
 previewModalCloseBtn.addEventListener("click", () => closeModal(previewModal));
@@ -130,16 +223,36 @@ function closeModal(modal) {
   document.removeEventListener("keydown", handleEscape);
 }
 
+function handleAvatarSubmit(evt) {
+  evt.preventDefault();
+
+  const submitButton = evt.submitter;
+  submitButton.textContent = "Saving...";
+
+  api
+    .editUserAvatar({
+      avatar: avatarInput.value,
+    })
+    .then((data) => {
+      const avatarEl = document.querySelector(".profile__avatar");
+
+      if (avatarEl) {
+        avatarEl.src = data.avatar;
+      }
+
+      closeModal(avatarModal);
+      evt.target.reset();
+    })
+    .catch(console.error)
+    .finally(() => {
+      submitButton.textContent = "Save";
+    });
+}
+
 const closeButtons = document.querySelectorAll(".modal__close-btn");
 closeButtons.forEach((button) => {
   const modal = button.closest(".modal");
   button.addEventListener("click", () => closeModal(modal));
-});
-
-[editProfileModal, newPostModal, previewModal].forEach((modal) => {
-  modal.addEventListener("click", (evt) => {
-    if (evt.target === modal) closeModal(modal);
-  });
 });
 
 editProfileBtn.addEventListener("click", () => {
@@ -156,26 +269,55 @@ newPostBtn.addEventListener("click", () => {
 
 editProfileForm.addEventListener("submit", (evt) => {
   evt.preventDefault();
-  profileNameEl.textContent = editProfileNameInput.value;
-  profileDescriptionEl.textContent = editProfileDescriptionInput.value;
-  closeModal(editProfileModal);
+
+  const submitButton = evt.submitter;
+  submitButton.textContent = "Saving...";
+
+  api
+    .editUserInfo({
+      name: editProfileNameInput.value,
+      about: editProfileDescriptionInput.value,
+    })
+    .then((data) => {
+      profileNameEl.textContent = data.name;
+      profileDescriptionEl.textContent = data.about;
+
+      closeModal(editProfileModal);
+    })
+    .catch(console.error)
+    .finally(() => {
+      submitButton.textContent = "Save";
+    });
 });
+
+avatarModalBtn.addEventListener("click", () => {
+  openModal(avatarModal);
+});
+
+avatarForm.addEventListener("submit", handleAvatarSubmit);
 
 newPostForm.addEventListener("submit", (evt) => {
   evt.preventDefault();
 
-  const cardElement = getCardElement({
-    name: captionInput.value,
-    link: linkInput.value,
-  });
+  const submitButton = evt.submitter;
+  submitButton.textContent = "Saving...";
 
-  cardsList.prepend(cardElement);
-  newPostForm.reset();
-  disableButton(evt.submitter, settings);
-  closeModal(newPostModal);
+  api
+    .addCard({
+      name: captionInput.value,
+      link: linkInput.value,
+    })
+    .then((cardData) => {
+      const cardElement = getCardElement(cardData);
+      cardsList.prepend(cardElement);
+
+      newPostForm.reset();
+      closeModal(newPostModal);
+    })
+    .catch(console.error)
+    .finally(() => {
+      submitButton.textContent = "Save";
+    });
 });
 
-initialCards.forEach((item) => {
-  const cardElement = getCardElement(item);
-  cardsList.append(cardElement);
-});
+enableValidation(settings);
