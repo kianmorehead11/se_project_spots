@@ -7,41 +7,6 @@ import {
 } from "../scripts/validation.js";
 import Api from "../utils/Api.js";
 
-const initialCards = [
-  {
-    name: "Golden Gate Bridge",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/7-photo-by-griffin-wooldridge-from-pexels.jpg",
-  },
-  {
-    name: "Val Thorens",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/1-photo-by-moritz-feldmann-from-pexels.jpg",
-  },
-  {
-    name: "Restaurant terrace",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/2-photo-by-ceiline-from-pexels.jpg",
-  },
-  {
-    name: "An outdoor cafe",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/3-photo-by-tubanur-dogan-from-pexels.jpg",
-  },
-  {
-    name: "Val Thorens",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/1-photo-by-moritz-feldmann-from-pexels.jpg",
-  },
-  {
-    name: "A very long bridge, over the forest and through the trees",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/4-photo-by-maurice-laschet-from-pexels.jpg",
-  },
-  {
-    name: "Tunnel with morning light",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/5-photo-by-van-anh-nguyen-from-pexels.jpg",
-  },
-  {
-    name: "Mountain house",
-    link: "https://practicum-content.s3.us-west-1.amazonaws.com/software-engineer/spots/6-photo-by-moritz-feldmann-from-pexels.jpg",
-  },
-];
-
 const api = new Api({
   baseUrl: "https://around-api.en.tripleten-services.com/v1",
   headers: {
@@ -54,9 +19,6 @@ const api = new Api({
 api
   .getAppInfo()
   .then(([user, cards]) => {
-    console.log(user);
-    console.log(cards);
-
     profileNameEl.textContent = user.name;
     profileDescriptionEl.textContent = user.about;
 
@@ -101,6 +63,7 @@ const avatarSubmitBtn = avatarModal.querySelector(".modal__submit-btn");
 // Delete Modals
 const deleteModal = document.querySelector("#delete-modal");
 const deleteForm = deleteModal.querySelector("#delete-form");
+const deleteCancelBtn = deleteModal.querySelector(".modal__cancel-btn");
 
 const previewModal = document.querySelector("#preview-modal");
 const previewModalCloseBtn = previewModal.querySelector(".modal__close-btn");
@@ -194,16 +157,20 @@ function handleDeleteSubmit(evt) {
 
 deleteForm.addEventListener("submit", handleDeleteSubmit);
 
-editProfileCloseBtn.addEventListener("click", () =>
-  closeModal(editProfileModal),
-);
-newPostCloseBtn.addEventListener("click", () => closeModal(newPostModal));
-previewModalCloseBtn.addEventListener("click", () => closeModal(previewModal));
-
-[editProfileModal, newPostModal, previewModal].forEach((modal) => {
+[
+  editProfileModal,
+  newPostModal,
+  previewModal,
+  avatarModal,
+  deleteModal,
+].forEach((modal) => {
   modal.addEventListener("click", (evt) => {
     if (evt.target === modal) closeModal(modal);
   });
+});
+
+deleteCancelBtn.addEventListener("click", () => {
+  closeModal(deleteModal);
 });
 
 function handleEscape(evt) {
@@ -291,6 +258,7 @@ editProfileForm.addEventListener("submit", (evt) => {
 });
 
 avatarModalBtn.addEventListener("click", () => {
+  resetValidation(avatarForm, settings);
   openModal(avatarModal);
 });
 
